@@ -1,0 +1,32 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'tools/*'
+
+# Enable pre/post install scripts
+enable-pre-post-scripts: true
+
+# Disable telemetry
+telemetry: false
+
+# Store configuration
+store-dir: .pnpm-store
+
+# Auto install peers
+auto-install-peers: true
+
+# Strict peer dependencies
+strict-peer-dependencies: false
+
+# Hoist patterns
+hoist-pattern:
+  - '*'
+  - '!eslint'
+  - '!@types/*'
+  - '!typescript'
+
+# Public hoist patterns
+public-hoist-pattern:
+  - '*eslint*'
+  - '*prettier*'
+  - '*biome*'

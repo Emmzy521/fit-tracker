@@ -1,0 +1,54 @@
+---
+name: 💡 Feature Request
+about: Suggest a new feature or improvement
+title: '[FEATURE] '
+labels: ['enhancement', 'needs-triage']
+assignees: ''
+---
+
+## 💡 Feature Request
+
+### 📝 Description
+<!-- A clear and concise description of the feature you'd like to see -->
+
+### 🎯 Problem Statement
+<!-- What problem does this feature solve? -->
+
+### 💭 Proposed Solution
+<!-- Describe the solution you'd like to see -->
+
+### 🔄 Alternative Solutions
+<!-- Describe any alternative solutions you've considered -->
+
+### 📊 Business Value
+<!-- How would this feature benefit the business? -->
+- **User Impact**: [High/Medium/Low]
+- **Business Impact**: [High/Medium/Low]
+- **Effort Estimate**: [Small/Medium/Large]
+
+### 👥 Target Users
+<!-- Who would benefit from this feature? -->
+- **Primary Users**: 
+- **Secondary Users**: 
+
+### 🎯 Success Metrics
+<!-- How would we measure success? -->
+- **Primary Metric**: 
+- **Secondary Metrics**: 
+  - 
+  - 
+
+### 🔗 Related Issues
+<!-- Link to related issues or discussions -->
+- 
+- 
+
+### 📚 Additional Context
+<!-- Add any other context, mockups, or examples -->
+- 
+- 
+
+### 🏷️ Labels
+- **Component**: [frontend, backend, mobile, api, database]
+- **Priority**: [high, medium, low]
+- **Type**: [feature, improvement, enhancement]

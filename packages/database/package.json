@@ -1,0 +1,24 @@
+{
+  "name": "@fitness-tracker/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "lint": "eslint . --max-warnings 0",
+    "type-check": "tsc --noEmit",
+    "clean": "rimraf dist .turbo"
+  },
+  "dependencies": {
+    "zod": "^3.22.4",
+    "firebase": "^10.7.1"
+  },
+  "devDependencies": {
+    "@fitness-tracker/eslint-config": "workspace:*",
+    "@fitness-tracker/typescript-config": "workspace:*",
+    "typescript": "^5.3.3"
+  }
+}

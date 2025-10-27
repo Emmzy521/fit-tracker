@@ -1,0 +1,150 @@
+config:
+  target: 'http://localhost:3000'
+  phases:
+    # Warm-up phase
+    - duration: 60
+      arrivalRate: 1
+      name: "Warm up"
+    
+    # Load testing phase
+    - duration: 300
+      arrivalRate: 10
+      name: "Load test"
+    
+    # Stress testing phase
+    - duration: 180
+      arrivalRate: 50
+      name: "Stress test"
+    
+    # Spike testing phase
+    - duration: 60
+      arrivalRate: 100
+      name: "Spike test"
+    
+    # Cool down phase
+    - duration: 60
+      arrivalRate: 1
+      name: "Cool down"
+
+  defaults:
+    headers:
+      Content-Type: 'application/json'
+      User-Agent: 'Artillery Load Test'
+
+  plugins:
+    metrics-by-endpoint: {}
+    publish-metrics:
+      - type: 'datadog'
+        prefix: 'fittracker'
+        tags:
+          environment: 'test'
+          service: 'frontend'
+
+scenarios:
+  # Authentication flow
+  - name: "Authentication Flow"
+    weight: 30
+    flow:
+      - get:
+          url: "/login"
+          capture:
+            - json: "$.csrf_token"
+              as: "csrfToken"
+      
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "test@example.com"
+            password: "password123"
+          expect:
+            - statusCode: 200
+      
+      - get:
+          url: "/"
+          expect:
+            - statusCode: 200
+
+  # Dashboard access
+  - name: "Dashboard Access"
+    weight: 25
+    flow:
+      - get:
+          url: "/"
+          expect:
+            - statusCode: 200
+      
+      - get:
+          url: "/api/user/profile"
+          expect:
+            - statusCode: 200
+
+  # Workout management
+  - name: "Workout Management"
+    weight: 20
+    flow:
+      - get:
+          url: "/workouts"
+          expect:
+            - statusCode: 200
+      
+      - post:
+          url: "/api/workouts"
+          json:
+            name: "Test Workout"
+            exercises: []
+            duration: 30
+          expect:
+            - statusCode: 201
+      
+      - get:
+          url: "/api/workouts"
+          expect:
+            - statusCode: 200
+
+  # API endpoints
+  - name: "API Endpoints"
+    weight: 15
+    flow:
+      - get:
+          url: "/api/health"
+          expect:
+            - statusCode: 200
+      
+      - get:
+          url: "/api/workouts/templates"
+          expect:
+            - statusCode: 200
+      
+      - get:
+          url: "/api/challenges"
+          expect:
+            - statusCode: 200
+
+  # Static assets
+  - name: "Static Assets"
+    weight: 10
+    flow:
+      - get:
+          url: "/"
+          expect:
+            - statusCode: 200
+      
+      - get:
+          url: "/favicon.ico"
+          expect:
+            - statusCode: 200
+      
+      - get:
+          url: "/manifest.json"
+          expect:
+            - statusCode: 200
+
+# Performance thresholds
+ensure:
+  thresholds:
+    - http.response_time.p95: 2000
+    - http.response_time.p99: 5000
+    - http.request_rate: 50
+    - http.codes.200: 95
+    - http.codes.4xx: 5
+    - http.codes.5xx: 1

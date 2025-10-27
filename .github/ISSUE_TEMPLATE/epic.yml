@@ -1,0 +1,74 @@
+---
+name: 🎯 Epic
+about: Create a new epic for major feature development
+title: '[EPIC] '
+labels: ['epic', 'needs-triage']
+assignees: ''
+---
+
+## 📋 Epic Overview
+
+**Epic Title**: 
+**Epic ID**: 
+**Priority**: [High/Medium/Low]
+**Estimated Effort**: [Small/Medium/Large/Extra Large]
+**Target Quarter**: 
+
+## 🎯 Business Objective
+<!-- What business goal does this epic support? -->
+
+## 📝 Description
+<!-- Detailed description of the epic -->
+
+## 🎯 Success Metrics
+- [ ] **Primary Metric**: 
+- [ ] **Secondary Metrics**: 
+  - 
+  - 
+- [ ] **Target Values**: 
+  - 
+
+## 👥 Stakeholders
+- **Product Owner**: 
+- **Engineering Lead**: 
+- **Design Lead**: 
+- **QA Lead**: 
+- **Other Stakeholders**: 
+
+## 📊 User Stories
+<!-- Link to related user stories -->
+- [ ] 
+- [ ] 
+- [ ] 
+
+## 🔗 Dependencies
+<!-- Other epics or external dependencies -->
+- [ ] 
+- [ ] 
+
+## 📅 Timeline
+- **Start Date**: 
+- **Target Completion**: 
+- **Key Milestones**: 
+  - [ ] 
+  - [ ] 
+  - [ ] 
+
+## 🚧 Risks & Mitigation
+| Risk | Impact | Probability | Mitigation |
+|------|--------|-------------|------------|
+|      |        |             |            |
+
+## ✅ Definition of Done
+- [ ] All user stories completed
+- [ ] Code reviewed and approved
+- [ ] Tests written and passing
+- [ ] Documentation updated
+- [ ] Stakeholder approval
+- [ ] Success metrics achieved
+- [ ] Production deployment completed
+
+## 📚 Additional Resources
+<!-- Links to design docs, research, etc. -->
+- 
+- 

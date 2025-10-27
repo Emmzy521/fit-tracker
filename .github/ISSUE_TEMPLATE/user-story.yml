@@ -1,0 +1,70 @@
+---
+name: 📝 User Story
+about: Create a new user story for development
+title: '[US] '
+labels: ['user-story', 'needs-triage']
+assignees: ''
+---
+
+## 📋 User Story
+
+**As a** [user type]  
+**I want** [goal/desire]  
+**So that** [benefit/value]  
+
+## 📝 Description
+<!-- Detailed description of the user story -->
+
+## ✅ Acceptance Criteria
+- [ ] 
+- [ ] 
+- [ ] 
+- [ ] 
+
+## 🎯 Definition of Done
+- [ ] Code implemented and reviewed
+- [ ] Unit tests written and passing
+- [ ] Integration tests written and passing
+- [ ] E2E tests written and passing
+- [ ] Design review completed
+- [ ] Product review completed
+- [ ] Documentation updated
+- [ ] Accessibility requirements met
+- [ ] Performance requirements met
+- [ ] Security requirements met
+
+## 🔗 Related Issues
+<!-- Link to related epics, stories, or bugs -->
+- Epic: 
+- Related Stories: 
+- Dependencies: 
+- Blocks: 
+
+## 📊 Story Points
+**Estimated**: [1, 2, 3, 5, 8, 13, 21]  
+**Actual**: [To be filled after completion]
+
+## 🏷️ Labels
+- **Component**: [frontend, backend, mobile, api, database]
+- **Priority**: [critical, high, medium, low]
+- **Type**: [feature, bug, improvement, technical-debt]
+
+## 📅 Timeline
+- **Sprint**: 
+- **Target Completion**: 
+- **Actual Completion**: 
+
+## 🧪 Testing Notes
+<!-- Specific testing requirements or considerations -->
+- 
+- 
+
+## 📚 Additional Resources
+<!-- Links to designs, research, documentation -->
+- 
+- 
+
+## 💬 Notes
+<!-- Additional context, decisions, or considerations -->
+- 
+- 

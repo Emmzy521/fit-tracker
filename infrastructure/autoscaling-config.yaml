@@ -1,0 +1,439 @@
+# Auto-scaling Configuration for FitTracker
+
+## Firebase Functions Auto-scaling
+
+### 1. Cloud Functions Auto-scaling Configuration
+```yaml
+# firebase.json - Functions configuration
+{
+  "functions": {
+    "source": "packages/api",
+    "runtime": "nodejs20",
+    "memory": "256MB",
+    "timeout": "60s",
+    "minInstances": 1,
+    "maxInstances": 100,
+    "concurrency": 1000,
+    "vpcConnector": "fittracker-connector",
+    "environmentVariables": {
+      "NODE_ENV": "production",
+      "REDIS_HOST": "${REDIS_HOST}",
+      "REDIS_PORT": "${REDIS_PORT}"
+    }
+  }
+}
+```
+
+### 2. Auto-scaling Policies
+```typescript
+// packages/api/src/config/autoscaling.ts
+export interface AutoScalingConfig {
+  minInstances: number;
+  maxInstances: number;
+  targetCPUUtilization: number;
+  targetMemoryUtilization: number;
+  cooldownPeriod: number;
+  scaleUpCooldown: number;
+  scaleDownCooldown: number;
+}
+
+export const AUTO_SCALING_CONFIGS = {
+  development: {
+    minInstances: 0,
+    maxInstances: 5,
+    targetCPUUtilization: 0.6,
+    targetMemoryUtilization: 0.7,
+    cooldownPeriod: 60,
+    scaleUpCooldown: 30,
+    scaleDownCooldown: 120,
+  },
+  
+  staging: {
+    minInstances: 1,
+    maxInstances: 20,
+    targetCPUUtilization: 0.7,
+    targetMemoryUtilization: 0.8,
+    cooldownPeriod: 60,
+    scaleUpCooldown: 30,
+    scaleDownCooldown: 120,
+  },
+  
+  production: {
+    minInstances: 2,
+    maxInstances: 100,
+    targetCPUUtilization: 0.7,
+    targetMemoryUtilization: 0.8,
+    cooldownPeriod: 60,
+    scaleUpCooldown: 30,
+    scaleDownCooldown: 180,
+  },
+} as const;
+
+// Auto-scaling metrics collector
+export class AutoScalingMetrics {
+  private static instance: AutoScalingMetrics;
+  private metrics: Map<string, number[]> = new Map();
+  
+  static getInstance(): AutoScalingMetrics {
+    if (!AutoScalingMetrics.instance) {
+      AutoScalingMetrics.instance = new AutoScalingMetrics();
+    }
+    return AutoScalingMetrics.instance;
+  }
+  
+  recordMetric(metricName: string, value: number): void {
+    if (!this.metrics.has(metricName)) {
+      this.metrics.set(metricName, []);
+    }
+    
+    const values = this.metrics.get(metricName)!;
+    values.push(value);
+    
+    // Keep only last 100 values
+    if (values.length > 100) {
+      values.shift();
+    }
+  }
+  
+  getAverageMetric(metricName: string): number {
+    const values = this.metrics.get(metricName) || [];
+    if (values.length === 0) return 0;
+    
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  }
+  
+  getCurrentLoad(): {
+    cpu: number;
+    memory: number;
+    requests: number;
+    responseTime: number;
+  } {
+    return {
+      cpu: this.getAverageMetric('cpu'),
+      memory: this.getAverageMetric('memory'),
+      requests: this.getAverageMetric('requests'),
+      responseTime: this.getAverageMetric('responseTime'),
+    };
+  }
+  
+  shouldScaleUp(config: AutoScalingConfig): boolean {
+    const load = this.getCurrentLoad();
+    return (
+      load.cpu > config.targetCPUUtilization ||
+      load.memory > config.targetMemoryUtilization ||
+      load.responseTime > 2000 // 2 seconds
+    );
+  }
+  
+  shouldScaleDown(config: AutoScalingConfig): boolean {
+    const load = this.getCurrentLoad();
+    return (
+      load.cpu < config.targetCPUUtilization * 0.5 &&
+      load.memory < config.targetMemoryUtilization * 0.5 &&
+      load.responseTime < 500 // 500ms
+    );
+  }
+}
+
+// Auto-scaling middleware
+export function autoScalingMiddleware(config: AutoScalingConfig) {
+  const metrics = AutoScalingMetrics.getInstance();
+  
+  return (req: any, res: any, next: any) => {
+    const startTime = Date.now();
+    
+    // Record request start
+    metrics.recordMetric('requests', 1);
+    
+    // Override res.end to record metrics
+    const originalEnd = res.end;
+    res.end = function(...args: any[]) {
+      const duration = Date.now() - startTime;
+      
+      // Record response time
+      metrics.recordMetric('responseTime', duration);
+      
+      // Record CPU and memory usage (simplified)
+      const cpuUsage = process.cpuUsage();
+      const memUsage = process.memoryUsage();
+      
+      metrics.recordMetric('cpu', cpuUsage.user / 1000000); // Convert to seconds
+      metrics.recordMetric('memory', memUsage.heapUsed / memUsage.heapTotal);
+      
+      return originalEnd.apply(this, args);
+    };
+    
+    next();
+  };
+}
+```
+
+### 3. Vercel Auto-scaling Configuration
+```json
+// vercel.json - Vercel configuration
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "apps/web/package.json",
+      "use": "@vercel/next",
+      "config": {
+        "maxLambdaSize": "50mb"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "/api/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/$1"
+    }
+  ],
+  "functions": {
+    "apps/web/src/pages/api/**/*.ts": {
+      "maxDuration": 30,
+      "memory": 1024
+    }
+  },
+  "regions": ["iad1", "sfo1", "lhr1"],
+  "env": {
+    "NODE_ENV": "production",
+    "REDIS_HOST": "@redis-host",
+    "REDIS_PORT": "@redis-port"
+  }
+}
+```
+
+### 4. Kubernetes Auto-scaling (Alternative)
+```yaml
+# k8s/hpa.yaml - Horizontal Pod Autoscaler
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: fittracker-api-hpa
+  namespace: fittracker
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: fittracker-api
+  minReplicas: 2
+  maxReplicas: 100
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  - type: Pods
+    pods:
+      metric:
+        name: requests_per_second
+      target:
+        type: AverageValue
+        averageValue: "100"
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+      - type: Pods
+        value: 4
+        periodSeconds: 15
+      - type: Percent
+        value: 100
+        periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Pods
+        value: 2
+        periodSeconds: 60
+      - type: Percent
+        value: 10
+        periodSeconds: 60
+
+---
+# k8s/vpa.yaml - Vertical Pod Autoscaler
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: fittracker-api-vpa
+  namespace: fittracker
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: fittracker-api
+  updatePolicy:
+    updateMode: "Auto"
+  resourcePolicy:
+    containerPolicies:
+    - containerName: fittracker-api
+      minAllowed:
+        cpu: 100m
+        memory: 128Mi
+      maxAllowed:
+        cpu: 2000m
+        memory: 4Gi
+      controlledResources: ["cpu", "memory"]
+```
+
+### 5. Auto-scaling Monitoring
+```typescript
+// packages/api/src/monitoring/autoscaling.ts
+import { logger } from './logger';
+
+export class AutoScalingMonitor {
+  private static instance: AutoScalingMonitor;
+  private scalingEvents: Array<{
+    timestamp: Date;
+    action: 'scale_up' | 'scale_down';
+    reason: string;
+    metrics: any;
+  }> = [];
+  
+  static getInstance(): AutoScalingMonitor {
+    if (!AutoScalingMonitor.instance) {
+      AutoScalingMonitor.instance = new AutoScalingMonitor();
+    }
+    return AutoScalingMonitor.instance;
+  }
+  
+  recordScalingEvent(action: 'scale_up' | 'scale_down', reason: string, metrics: any): void {
+    const event = {
+      timestamp: new Date(),
+      action,
+      reason,
+      metrics,
+    };
+    
+    this.scalingEvents.push(event);
+    
+    // Keep only last 100 events
+    if (this.scalingEvents.length > 100) {
+      this.scalingEvents.shift();
+    }
+    
+    logger.info('Auto-scaling event', event);
+  }
+  
+  getScalingHistory(): typeof this.scalingEvents {
+    return [...this.scalingEvents];
+  }
+  
+  getScalingStats(): {
+    totalEvents: number;
+    scaleUpEvents: number;
+    scaleDownEvents: number;
+    averageScaleUpTime: number;
+    averageScaleDownTime: number;
+  } {
+    const scaleUpEvents = this.scalingEvents.filter(e => e.action === 'scale_up');
+    const scaleDownEvents = this.scalingEvents.filter(e => e.action === 'scale_down');
+    
+    return {
+      totalEvents: this.scalingEvents.length,
+      scaleUpEvents: scaleUpEvents.length,
+      scaleDownEvents: scaleDownEvents.length,
+      averageScaleUpTime: this.calculateAverageTime(scaleUpEvents),
+      averageScaleDownTime: this.calculateAverageTime(scaleDownEvents),
+    };
+  }
+  
+  private calculateAverageTime(events: typeof this.scalingEvents): number {
+    if (events.length < 2) return 0;
+    
+    const times = events.map(e => e.timestamp.getTime());
+    const intervals = [];
+    
+    for (let i = 1; i < times.length; i++) {
+      intervals.push(times[i] - times[i - 1]);
+    }
+    
+    return intervals.reduce((sum, interval) => sum + interval, 0) / intervals.length;
+  }
+}
+```
+
+### 6. Auto-scaling Health Checks
+```typescript
+// packages/api/src/health/autoscaling.ts
+export interface AutoScalingHealth {
+  status: 'healthy' | 'warning' | 'critical';
+  metrics: {
+    currentInstances: number;
+    targetInstances: number;
+    cpuUtilization: number;
+    memoryUtilization: number;
+    responseTime: number;
+    errorRate: number;
+  };
+  scaling: {
+    canScaleUp: boolean;
+    canScaleDown: boolean;
+    lastScalingEvent: Date | null;
+    scalingCooldown: boolean;
+  };
+  recommendations: string[];
+}
+
+export class AutoScalingHealthCheck {
+  static async checkHealth(): Promise<AutoScalingHealth> {
+    const metrics = AutoScalingMetrics.getInstance();
+    const monitor = AutoScalingMonitor.getInstance();
+    const config = AUTO_SCALING_CONFIGS[process.env.NODE_ENV as keyof typeof AUTO_SCALING_CONFIGS] || AUTO_SCALING_CONFIGS.development;
+    
+    const currentLoad = metrics.getCurrentLoad();
+    const scalingStats = monitor.getScalingStats();
+    
+    const health: AutoScalingHealth = {
+      status: 'healthy',
+      metrics: {
+        currentInstances: 1, // This would come from actual instance count
+        targetInstances: 1,
+        cpuUtilization: currentLoad.cpu,
+        memoryUtilization: currentLoad.memory,
+        responseTime: currentLoad.responseTime,
+        errorRate: 0, // This would come from actual error tracking
+      },
+      scaling: {
+        canScaleUp: metrics.shouldScaleUp(config),
+        canScaleDown: metrics.shouldScaleDown(config),
+        lastScalingEvent: scalingStats.totalEvents > 0 ? new Date() : null,
+        scalingCooldown: false,
+      },
+      recommendations: [],
+    };
+    
+    // Determine health status
+    if (currentLoad.cpu > 0.9 || currentLoad.memory > 0.9 || currentLoad.responseTime > 5000) {
+      health.status = 'critical';
+      health.recommendations.push('Immediate scaling required - high resource utilization');
+    } else if (currentLoad.cpu > 0.8 || currentLoad.memory > 0.8 || currentLoad.responseTime > 2000) {
+      health.status = 'warning';
+      health.recommendations.push('Consider scaling up - approaching resource limits');
+    }
+    
+    // Add scaling recommendations
+    if (health.scaling.canScaleUp) {
+      health.recommendations.push('Scale up recommended - high load detected');
+    }
+    
+    if (health.scaling.canScaleDown && scalingStats.totalEvents > 10) {
+      health.recommendations.push('Scale down recommended - low load sustained');
+    }
+    
+    return health;
+  }
+}
+```

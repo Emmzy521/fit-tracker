@@ -1,0 +1,12 @@
+{
+  "extends": ["@fitness-tracker/eslint-config/base"],
+  "ignorePatterns": [
+    "dist",
+    ".next",
+    "node_modules",
+    ".turbo",
+    "coverage",
+    "test-results",
+    "playwright-report"
+  ]
+}

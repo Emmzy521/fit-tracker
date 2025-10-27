@@ -1,0 +1,21 @@
+{
+  "extends": "@fitness-tracker/typescript-config/react.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/ui/*": ["../../packages/ui/src/*"],
+      "@/database/*": ["../../packages/database/src/*"],
+      "@/api/*": ["../../packages/api/src/*"],
+      "@/config/*": ["../../packages/config/*"]
+    }
+  },
+  "include": [
+    "src",
+    "vite.config.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
+}
